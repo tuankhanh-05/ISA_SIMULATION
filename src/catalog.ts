@@ -1,0 +1,441 @@
+import type { DeviceKind, DeviceData, DeviceTag } from "./types";
+
+export const catalog: {
+  kind: DeviceKind;
+  title: string;
+  subtitle: string;
+  glyph: string;
+  color: string;
+  defaults: DeviceData["parameters"];
+}[] = [
+  {
+    kind: "tank",
+    title: "Buffer Tank",
+    subtitle: "Bồn đệm · nhận nguyên liệu",
+    glyph: "▤",
+    color: "#38bdf8",
+    defaults: {
+      capacity: 300,
+      radius: 0.287941,
+      diameter: 0.575882,
+      height: 1.151765,
+      volume: 0,
+      level: 0,
+      levelSetpoint: 0,
+      targetVolume: 0,
+      fillRemainingSeconds: 0,
+      tankElevation: 0,
+      pressureSurface: 1.01325,
+      bottomPressure: 1.01325,
+      bottomPressureGauge: 0,
+      bottomPressureAbsolute: 1.01325,
+      liquidHeight: 0,
+      temperature: 25,
+    },
+  },
+  {
+    kind: "ingredientTank",
+    title: "Ingredient Tank",
+    subtitle: "Bồn nguyên liệu · luôn đầy",
+    glyph: "▥",
+    color: "#34d399",
+    defaults: { capacity: 999999, volume: 999999, level: 100, temperature: 25 },
+  },
+  {
+    kind: "pump",
+    title: "Centrifugal Pump",
+    subtitle: "Bơm ly tâm",
+    glyph: "◉",
+    color: "#60a5fa",
+    defaults: {
+      running: false,
+      pumpCv: 0,
+      maxFlowRate: 250,
+      ratedFlow: 250,
+      ratedHead: 25,
+      shutoffHead: 30,
+      ratedSpeed: 2900,
+      actualRpm: 0,
+      rotorInertia: 0.08,
+      motorTorqueRated: 10.2,
+      ratedLoadTorque: 10,
+      frictionTorque: 0.2,
+      efficiency: 0.6,
+      flowRate: 0,
+      pumpElevation: 0,
+      suctionPressure: 1.01325,
+      dischargePressure: 1.01325,
+      differentialPressure: 0,
+      power: 2.2,
+    },
+  },
+  {
+    kind: "valve",
+    title: "Control Valve",
+    subtitle: "Van đóng / mở ON-OFF",
+    glyph: "◇",
+    color: "#f59e0b",
+    defaults: { open: false, opening: 0, travelTime: 1.5 },
+  },
+  {
+    kind: "mixer",
+    title: "Mixing Tank",
+    subtitle: "Bồn trộn có cánh khuấy",
+    glyph: "⟳",
+    color: "#13b8c4",
+    defaults: {
+      running: false,
+      rpm: 300, // PLC speed setpoint (RPM)
+      actualRpm: 0,
+      accelerationRpmPerSec: 0,
+      ratedSpeed: 1500,
+      rotorInertia: 0.12,
+      motorTorqueRated: 8,
+      ratedLoadTorque: 5,
+      frictionTorque: 0.15,
+      mixingTime: 0,
+      mixingTimeCommand: 0,
+      capacity: 1000,
+      radius: 0.430127,
+      diameter: 0.860254,
+      height: 1.720508,
+      volume: 0,
+      level: 0,
+      fillTargetVolume: 0,
+      fillRemainingSeconds: 0,
+      tankElevation: 0,
+      pressureSurface: 1.01325,
+      bottomPressure: 1.01325,
+      bottomPressureGauge: 0,
+      bottomPressureAbsolute: 1.01325,
+      liquidHeight: 0,
+    },
+  },
+  {
+    kind: "heating",
+    title: "Heating HX-301",
+    subtitle: "Bộ gia nhiệt",
+    glyph: "♨",
+    color: "#fb7185",
+    defaults: {
+      enabled: false,
+      inletTemp: 25,
+      outletTemp: 25,
+      temperatureCommand: 0,
+      maxHeatRate: 60,
+      ambientTemp: 25,
+      ambientReturnRate: 0.025,
+      power: 0,
+    },
+  },
+  {
+    kind: "cooling",
+    title: "Cooling HX-302",
+    subtitle: "Bộ làm mát",
+    glyph: "❄",
+    color: "#22d3ee",
+    defaults: {
+      enabled: false,
+      inletTemp: 25,
+      outletTemp: 25,
+      temperatureCommand: 0,
+      maxCoolRate: 80,
+      ambientTemp: 25,
+      ambientReturnRate: 0.025,
+      power: 0,
+    },
+  },
+  {
+    kind: "sensor",
+    title: "Sensor",
+    subtitle: "Cảm biến",
+    glyph: "⌁",
+    color: "#4ade80",
+    defaults: { value: 0, unit: "%" },
+  },
+];
+
+const tagTemplates: Record<DeviceKind, Omit<DeviceTag, "address">[]> = {
+  pump: [
+    {
+      key: "start",
+      label: "Start Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "stop",
+      label: "Stop Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "pumpCv",
+      label: "Pump CV · PID Output % (PLC → Web)",
+      type: "REAL",
+      direction: "read",
+    },
+    {
+      key: "running",
+      label: "Running Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+    {
+      key: "fault",
+      label: "Fault Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+    {
+      key: "flowRate",
+      label: "Flow Rate Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "actualRpm",
+      label: "Actual Speed RPM Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+  ],
+  tank: [
+    {
+      key: "levelSetpoint",
+      label: "Level Setpoint (PLC → Web)",
+      type: "REAL",
+      direction: "read",
+    },
+    {
+      key: "targetVolume",
+      label: "Target Volume Command (PLC → Web)",
+      type: "REAL",
+      direction: "read",
+    },
+    {
+      key: "volume",
+      label: "Volume Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "level",
+      label: "Level Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "emptyTank",
+      label: "Tank Empty Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+    {
+      key: "temperature",
+      label: "Temperature Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+  ],
+  ingredientTank: [],
+  valve: [
+    {
+      key: "open",
+      label: "Open Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "close",
+      label: "Close Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "valveOpenFeedback",
+      label: "Valve Open Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+    {
+      key: "valveCloseFeedback",
+      label: "Valve Close Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+  ],
+  mixer: [
+    {
+      key: "start",
+      label: "Start Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "stop",
+      label: "Stop Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "mixingTimeCommand",
+      label: "Mixing Time (PLC → Web)",
+      type: "TIME",
+      direction: "read",
+    },
+    {
+      key: "running",
+      label: "Running Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+    {
+      key: "rpmSetpoint",
+      label: "Speed Command (PLC → Web)",
+      type: "REAL",
+      direction: "read",
+    },
+    {
+      key: "rpm",
+      label: "RPM Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "volume",
+      label: "Volume Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "level",
+      label: "Level Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "emptyTank",
+      label: "Tank Empty Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+  ],
+  heating: [
+    {
+      key: "heatingCommand",
+      label: "Heating Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "heatingStop",
+      label: "Heating Stop Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "preheatingCommand",
+      label: "Preheating Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "temperatureCommand",
+      label: "Temperature Command · PID % (PLC → Web)",
+      type: "REAL",
+      direction: "read",
+    },
+    {
+      key: "outletTemp",
+      label: "Outlet Temperature Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "fault",
+      label: "Fault Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+  ],
+  cooling: [
+    {
+      key: "coolingCommand",
+      label: "Cooling Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "coolingStop",
+      label: "Cooling Stop Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "precoolingCommand",
+      label: "Precooling Command (PLC → Web)",
+      type: "BOOL",
+      direction: "read",
+    },
+    {
+      key: "temperatureCommand",
+      label: "Temperature Command · PID % (PLC → Web)",
+      type: "REAL",
+      direction: "read",
+    },
+    {
+      key: "outletTemp",
+      label: "Outlet Temperature Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "fault",
+      label: "Fault Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+  ],
+  sensor: [
+    {
+      key: "value",
+      label: "Process Value Feedback (Web → PLC)",
+      type: "REAL",
+      direction: "write",
+    },
+    {
+      key: "fault",
+      label: "Sensor Fault Feedback (Web → PLC)",
+      type: "BOOL",
+      direction: "write",
+    },
+  ],
+};
+const defaultTags: Record<DeviceKind, string> = {
+  tank: "TK-101",
+  ingredientTank: "IT-001",
+  pump: "P-101",
+  valve: "XV-104",
+  mixer: "M-201",
+  heating: "HX-301",
+  cooling: "HX-302",
+  sensor: "FIT-101",
+};
+export function createDevice(kind: DeviceKind, id: string): DeviceData {
+  const item = catalog.find((x) => x.kind === kind)!;
+  const prefix = defaultTags[kind];
+  const tags = tagTemplates[kind].map((tag) => ({ ...tag, address: "" }));
+  return {
+    label:
+      kind === "ingredientTank"
+        ? `Ingredient Tank ${id.slice(-2)}`
+        : `${item.title} ${id.slice(-2)}`,
+    kind,
+    tagPrefix: `${prefix}-${id.slice(-3)}`,
+    description: item.subtitle,
+    parameters: { ...item.defaults },
+    tags,
+    plcValues: {},
+  };
+}
